@@ -1,21 +1,39 @@
-<!doctype html>
-<html lang="ru">
+<!DOCTYPE html>
+<html>
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UnSpot Display — Flutter preview</title>
-<style>
-  :root { color-scheme: light dark; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; font: 16px/1.5 system-ui, sans-serif;
-         background: #f5f5f5; color: #222; padding: 16px; box-sizing: border-box; }
-  @media (prefers-color-scheme: dark) { body { background: #1b1b1b; color: #eee; } }
-  main { max-width: 32rem; text-align: center; }
-</style>
+  <!-- Replaced by `flutter build web --base-href` (tools/build_web.sh). -->
+  <base href="/display-flutter-claude-hosting/">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="UnSpot Display: meeting-room display.">
+
+  <!--
+    Uncomment the tag below to lay the app out underneath the parts of the
+    screen that the device obstructs, such as a display cutout, the rounded
+    corners of the screen, or a home indicator.
+
+    Without it, the browser keeps the app clear of them, and `SafeArea` and
+    `MediaQuery.paddingOf` report no padding. With it, the app covers the whole
+    screen, and it is up to the app to keep its own content out of the way,
+    which is what `SafeArea` is for.
+  -->
+  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="UnSpot Display">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>UnSpot Display</title>
+  <link rel="manifest" href="manifest.json">
 </head>
 <body>
-<main>
-  <h1>UnSpot Display — Flutter</h1>
-  <p>Здесь появится веб-сборка порта дисплея переговорной на Flutter. Пока это заглушка.</p>
-</main>
+  <!-- No CDN: CanvasKit and fonts are self-hosted (--no-web-resources-cdn, ADR-0005). -->
+  <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
