@@ -8,17 +8,8 @@
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="UnSpot Display: meeting-room display.">
 
-  <!--
-    Uncomment the tag below to lay the app out underneath the parts of the
-    screen that the device obstructs, such as a display cutout, the rounded
-    corners of the screen, or a home indicator.
-
-    Without it, the browser keeps the app clear of them, and `SafeArea` and
-    `MediaQuery.paddingOf` report no padding. With it, the app covers the whole
-    screen, and it is up to the app to keep its own content out of the way,
-    which is what `SafeArea` is for.
-  -->
-  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
+  <!-- Kiosk: no zoom (BOOT-1, fe:src/template/public/index.pug:5). -->
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -31,9 +22,26 @@
 
   <title>UnSpot Display</title>
   <link rel="manifest" href="manifest.json">
+  <!-- Pre-boot spinner (SCR-BOOT-SPINNER assets-loading, BOOT-1): shown before any script runs; the app removes it
+       after its first frame (app/bootstrap). -->
+  <style>
+    html, body { margin: 0; height: 100%; background-color: #111d2d; }
+    #assets-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+    #assets-loading .loader { position: relative; width: 40px; height: 40px; }
+    #assets-loading .loader div { box-sizing: border-box; position: absolute; width: 34px; height: 34px; margin: 3px;
+      border: 6px solid transparent; border-top-color: #0050ff; border-radius: 50%;
+      animation: lds-ring 1.2s cubic-bezier(.5, 0, .5, 1) infinite; z-index: 2; }
+    #assets-loading .loader div:nth-child(1) { animation-delay: -.45s; z-index: 3; }
+    #assets-loading .loader div:nth-child(2) { animation-delay: -.3s; z-index: 4; }
+    #assets-loading .loader div:nth-child(3) { animation-delay: -.15s; z-index: 5; }
+    #assets-loading .loader div:nth-child(4) { border-color: #dadada; animation: none; z-index: 1; }
+    @keyframes lds-ring { 0% { transform: rotate(0); } 100% { transform: rotate(360deg); } }
+  </style>
 </head>
 <body>
-  <!-- No CDN: CanvasKit and fonts are self-hosted (--no-web-resources-cdn, ADR-0005). -->
+  <div id="assets-loading"><div class="loader"><div></div><div></div><div></div><div></div></div></div>
+  <!-- No CDN: CanvasKit and fonts are self-hosted (--no-web-resources-cdn, ADR-0005). No service worker:
+       web/flutter_bootstrap.js loads without serviceWorkerSettings (DEV-D-171). -->
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

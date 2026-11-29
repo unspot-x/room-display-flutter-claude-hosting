@@ -1,12 +1,12 @@
 {
-    "name": "unspot_display",
-    "short_name": "unspot_display",
+    "name": "UnSpot Display",
+    "short_name": "UnSpot Display",
     "start_url": ".",
-    "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "display": "fullscreen",
+    "background_color": "#111d2d",
+    "theme_color": "#111d2d",
+    "description": "UnSpot Display: meeting-room display.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {
