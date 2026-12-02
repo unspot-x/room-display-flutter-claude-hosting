@@ -1,0 +1,42 @@
+{
+ "files": [
+  "assets/AssetManifest.bin",
+  "assets/AssetManifest.bin.json",
+  "assets/FontManifest.json",
+  "assets/assets/fonts/Inter-Light.otf",
+  "assets/assets/fonts/Inter-Regular.otf",
+  "assets/assets/fonts/Inter-SemiBold.otf",
+  "assets/assets/fonts/OFL.txt",
+  "assets/assets/images/plus-circle.png",
+  "assets/assets/images/reload.png",
+  "assets/assets/images/trash.png",
+  "assets/assets/images/unspot-logo.png",
+  "assets/config/config.json",
+  "assets/fonts/fallback/Roboto-Regular.ttf",
+  "assets/packages/material_ui/shaders/ink_sparkle.frag",
+  "assets/packages/timezone/data/latest.tzf",
+  "assets/packages/wakelock_plus/assets/no_sleep.js",
+  "assets/shaders/ink_sparkle.frag",
+  "assets/shaders/stretch_effect.frag",
+  "assets/web/assets/config/config.json",
+  "favicon.png",
+  "flutter.js",
+  "flutter_bootstrap.js",
+  "icons/Icon-192.png",
+  "icons/Icon-512.png",
+  "icons/Icon-maskable-192.png",
+  "icons/Icon-maskable-512.png",
+  "main.dart.js",
+  "manifest.json"
+ ],
+ "renderers": {
+  "chromium": [
+   "canvaskit/chromium/canvaskit.js",
+   "canvaskit/chromium/canvaskit.wasm"
+  ],
+  "default": [
+   "canvaskit/canvaskit.js",
+   "canvaskit/canvaskit.wasm"
+  ]
+ }
+}

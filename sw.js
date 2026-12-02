@@ -1,20 +1,28 @@
 'use strict';
 // UnSpot Display service worker (T-4.0.3): the legacy worker's rules (product/reference/kiosk-runtime.yaml SW-*,
 // fe:src/js/service-worker/service-worker.js) with the port's changes:
-//   DEV-D-29  cache names carry the build (`?v=` of this script, filled by web/flutter_bootstrap.js); activate deletes
-//             the caches of other builds and the legacy static-/assets-/api-3.17.16.
+//   DEV-D-29  cache names carry the build (`?v=` of this script, filled by web/flutter_bootstrap.js) and the
+//             registration scope path: display-shell-<v>@<scope>, display-api-<v>@<scope> (T-XR6-03, #30). Activate
+//             deletes only this app's caches at this scope (other builds), its former unscoped names
+//             display-(shell|api)-<digits|dev> and the legacy exact names; never another app's caches.
 //   DEV-D-30  the API cache is deleted at logout by the page (lib/platform/storage, offline_cache_web.dart).
 //   DEV-D-122 a 5xx answer of the shell (navigation, build files) is served from the cache when a copy exists.
 //   DEV-D-123 /api/auth/* (the real-time token) is never handled, so never stored.
 //   DEV-D-151 only a 200 answer is stored.
 //   DEV-D-156 build files incl. assets/config/config.json are network first in the shell cache (kept at logout).
+//   DEV-D-229 install stores index.html and every boot file of precache.json (written by tools/web_shell.mjs at build
+//             time) with the CanvasKit pair this engine loads, so the first run is ready for an offline start once
+//             this worker is active (T-XR6-03, #27). No precache.json (a plain `flutter build web`): index.html only.
 // Scripts and assets share one network-first route (legacy: scripts network first, assets stale-while-revalidate).
 // Not handled (browser network): non-GET, cross-origin requests outside /api/ (hub stream, LED), paths outside the scope.
 (function () {
     const VERSION = new URL(self.location.href).searchParams.get('v') || 'dev';
-    const SHELL_CACHE = `display-shell-${VERSION}`;
-    const API_CACHE = `display-api-${VERSION}`;
-    const OWN_OR_LEGACY = /^(display-(shell|api)-|static-|assets-|api-)/;
+    const SCOPE_PATH = new URL(self.registration.scope).pathname;
+    const SHELL_CACHE = `display-shell-${VERSION}@${SCOPE_PATH}`;
+    const API_CACHE = `display-api-${VERSION}@${SCOPE_PATH}`;
+    const OWN = /^display-(shell|api)-[^@]+@(.*)$/; // group 2 = the scope path of the cache
+    const FORMER_UNSCOPED = /^display-(shell|api)-(\d+|dev)$/; // names before T-XR6-03
+    const LEGACY = ['static-3.17.16', 'assets-3.17.16', 'api-3.17.16']; // SW-VERSION: the legacy names never changed
 
     const scope = () => self.registration.scope;
     const indexUrl = () => new URL('index.html', scope()).href;
@@ -22,17 +30,50 @@
         status: 503, statusText: 'Service Unavailable', headers: { 'Content-Type': 'application/json' },
     });
 
+    /** True when cache `name` is this app's at this scope but not this build's, or a former / legacy name. */
+    function isStale(name) {
+        if (name === SHELL_CACHE || name === API_CACHE) return false;
+        const own = OWN.exec(name);
+        if (own) return own[2] === SCOPE_PATH;
+        return FORMER_UNSCOPED.test(name) || LEGACY.includes(name);
+    }
+
+    /** The Flutter loader's CanvasKit choice: the chromium build when the engine has both V8 break iterators. */
+    const chromiumEngine = () => typeof Intl !== 'undefined' && typeof Intl.v8BreakIterator !== 'undefined'
+        && typeof Intl.Segmenter !== 'undefined';
+    const isList = (l) => Array.isArray(l) && l.every((x) => typeof x === 'string' && x.length > 0);
+
+    /** Boot files of a precache.json value for this engine; [] for a malformed value. */
+    function bootFiles(m) {
+        if (!m || typeof m !== 'object' || !isList(m.files) || !m.renderers || typeof m.renderers !== 'object') return [];
+        const pair = chromiumEngine() ? m.renderers.chromium : m.renderers.default;
+        if (!isList(m.renderers.chromium) || !isList(m.renderers.default) || pair.length === 0) return [];
+        return [...m.files, ...pair];
+    }
+
+    async function precacheList() {
+        try {
+            const r = await fetch(new Request(new URL('precache.json', scope()).href, { cache: 'no-cache' }));
+            if (r.status !== 200) return [];
+            return bootFiles(await r.json());
+        } catch (e) { return []; } // silent: no list = the T-4.0.3 behaviour (index.html only)
+    }
+
     self.addEventListener('install', (event) => { // precache the shell; no skipWaiting (SW-UPDATE)
-        event.waitUntil(caches.open(SHELL_CACHE).then((c) => c.add(new Request(indexUrl(), { cache: 'reload' }))));
+        event.waitUntil((async () => {
+            const cache = await caches.open(SHELL_CACHE);
+            await cache.add(new Request(indexUrl(), { cache: 'reload' }));
+            const files = await precacheList();
+            // one failing boot file rejects the install: the worker never claims a page it cannot start offline
+            await Promise.all(files.map((f) => cache.add(new Request(new URL(f, scope()).href, { cache: 'no-cache' }))));
+        })());
     });
 
     self.addEventListener('activate', (event) => {
         event.waitUntil((async () => {
             await self.clients.claim();
             const names = await caches.keys();
-            await Promise.all(names
-                .filter((n) => OWN_OR_LEGACY.test(n) && n !== SHELL_CACHE && n !== API_CACHE)
-                .map((n) => caches.delete(n)));
+            await Promise.all(names.filter(isStale).map((n) => caches.delete(n)));
         })());
     });
 
