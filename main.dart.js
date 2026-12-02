@@ -24752,7 +24752,7 @@ return j.b.test(i)?new A.n8(i):k}if(B.d.p(i,A.as("\\s",!0,!1,!1)))return k
 o=A.Ek(r?i:"https://"+i)
 if(o==null||o.gkY().length!==0)return k
 n=j.a=A.b(o.gdV().toLowerCase().split("."),t.s)
-if(n.length<2||!B.b.dt(n,A.aKO()))return k
+if(s&&n.length<2||!B.b.dt(n,A.aKO()))return k
 if(n.length>2&&B.b.gL(n)==="www"&&B.b.bA(B.dJ,new A.axh(j)))j.a=B.b.fJ(j.a,1)
 m=B.b.az(j.a,".")
 if(B.b.bA(B.dJ,new A.axi(m)))return k
