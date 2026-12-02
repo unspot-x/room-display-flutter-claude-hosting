@@ -40,8 +40,8 @@
 </head>
 <body>
   <div id="assets-loading"><div class="loader"><div></div><div></div><div></div><div></div></div></div>
-  <!-- No CDN: CanvasKit and fonts are self-hosted (--no-web-resources-cdn, ADR-0005). No service worker:
-       web/flutter_bootstrap.js loads without serviceWorkerSettings (DEV-D-171). -->
+  <!-- No CDN: CanvasKit and fonts are self-hosted (--no-web-resources-cdn, ADR-0005). Service worker: only the port's
+       web/sw.js, registered by web/flutter_bootstrap.js (T-4.0.3); Flutter's generated worker is not used (DEV-D-171). -->
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
