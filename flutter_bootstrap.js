@@ -78,5 +78,5 @@ _flutter.buildConfig = {"engineRevision":"4d35714800b9266b6693a58e1225ecd7e9e45e
         console.log('Registration SW failed with ' + error);
       });
   });
-})("4033806822" /* Flutter's service worker is deprecated and will be removed in a future Flutter release. */);
+})("3326285702" /* Flutter's service worker is deprecated and will be removed in a future Flutter release. */);
 _flutter.loader.load();
