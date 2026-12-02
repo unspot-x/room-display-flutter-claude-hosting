@@ -78,5 +78,28 @@ _flutter.buildConfig = {"engineRevision":"4d35714800b9266b6693a58e1225ecd7e9e45e
         console.log('Registration SW failed with ' + error);
       });
   });
-})("834003947" /* Flutter's service worker is deprecated and will be removed in a future Flutter release. */);
-_flutter.loader.load();
+})("2595522557" /* Flutter's service worker is deprecated and will be removed in a future Flutter release. */);
+// T-XR6-04 (XR-6 H-7, DEV-D-240): the boot watchdog of web/index.html (`unspotBoot`) learns when the Dart app
+// runs (then the app's own boot guard owns recovery) or when the engine start threw. Same start as the loader's
+// default callback (initializeEngine, then runApp). T-XR6-04 (XR-6 H-6, DEV-D-241): the engine puts STYLE_NONCE on the
+// two <style> elements it creates; web/index.html's policy admits exactly that nonce in style-src (no 'unsafe-inline';
+// tools/web_shell.mjs checks both files carry the same value). The nonce is not a secret: the page is static.
+(function (boot) {
+  const config = { nonce: 'unspotDisplayStyle' }; // STYLE_NONCE
+  const failed = (error) => {
+    console.warn('Flutter start failed', error);
+    if (boot) boot.failed();
+  };
+  Promise.resolve(_flutter.loader.load({
+    config,
+    onEntrypointLoaded: async (engineInitializer) => {
+      try {
+        const appRunner = await engineInitializer.initializeEngine(config);
+        await appRunner.runApp();
+        if (boot) boot.started();
+      } catch (error) {
+        failed(error);
+      }
+    },
+  })).catch(failed);
+})(window.unspotBoot);

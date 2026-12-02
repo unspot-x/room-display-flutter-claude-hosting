@@ -5,6 +5,11 @@
   <base href="/display-flutter-claude-hosting/">
 
   <meta charset="UTF-8">
+  <!-- T-XR6-04 (XR-6 H-6, DEV-D-241): page policy. Inline code only by hash (web_shell checks every inline block);
+       wasm-unsafe-eval compiles CanvasKit; connect-src takes any server the activation form accepts (on-premise
+       https and http, the Mercure hub, the Qbic LED on http://localhost:8080). Why each source: ADR-0005 "Web". -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-77btDbcwui/jQHHTp4NVr7fj/N1Jb+2/nCWXlqlXlzg=' 'wasm-unsafe-eval'; style-src 'self' 'sha256-jngFHbyR0vaeHFRYvtbq9ryBSRzzQDMttkV1i1LScw4=' 'nonce-unspotDisplayStyle'; img-src 'self' https: data: blob:; font-src 'self'; connect-src 'self' https: http:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="UnSpot Display: meeting-room display.">
 
@@ -23,10 +28,12 @@
   <title>UnSpot Display</title>
   <link rel="manifest" href="manifest.json">
   <!-- Pre-boot spinner (SCR-BOOT-SPINNER assets-loading, BOOT-1): shown before any script runs; the app removes it
-       after its first frame (app/bootstrap). -->
+       after its first frame (app/bootstrap). T-XR6-04: it also holds the boot watchdog's message and Retry button. -->
   <style>
     html, body { margin: 0; height: 100%; background-color: #111d2d; }
-    #assets-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+    #assets-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 24px; padding: 24px; box-sizing: border-box; text-align: center;
+      color: #dadada; font: 16px/1.4 system-ui, sans-serif; }
     #assets-loading .loader { position: relative; width: 40px; height: 40px; }
     #assets-loading .loader div { box-sizing: border-box; position: absolute; width: 34px; height: 34px; margin: 3px;
       border: 6px solid transparent; border-top-color: #0050ff; border-radius: 50%;
@@ -35,11 +42,106 @@
     #assets-loading .loader div:nth-child(2) { animation-delay: -.3s; z-index: 4; }
     #assets-loading .loader div:nth-child(3) { animation-delay: -.15s; z-index: 5; }
     #assets-loading .loader div:nth-child(4) { border-color: #dadada; animation: none; z-index: 1; }
+    #assets-loading p { margin: 0; max-width: 480px; }
+    #assets-loading button { font: inherit; color: #ffffff; background: #0050ff; border: 0; border-radius: 4px;
+      padding: 12px 24px; cursor: pointer; }
+    #assets-loading [hidden] { display: none; }
     @keyframes lds-ring { 0% { transform: rotate(0); } 100% { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
-  <div id="assets-loading"><div class="loader"><div></div><div></div><div></div><div></div></div></div>
+  <div id="assets-loading" role="status">
+    <div class="loader"><div></div><div></div><div></div><div></div></div>
+    <p id="boot-message" hidden></p>
+    <button id="boot-retry" type="button" hidden></button>
+  </div>
+  <!-- T-XR6-04 boot watchdog (XR-6 H-5/H-7, DEV-D-240). Covers the page until the Dart app runs (then its own boot
+       guard, TMR-BOOT-GUARD, takes over): a script that failed to load (main.dart.js, CanvasKit) or an engine start
+       that threw shows "could not start" and Retry; still loading after 25 s shows "taking longer" and Retry; the page
+       reloads by itself after 45 s, 2 min, 5 min, then every 5 min (attempts in sessionStorage), and only when
+       index.html answers (network or service worker), so a kiosk is never left on the browser's error page. Texts
+       en/ru/de by the browser language, as the app picks it (lib/i18n displayLanguage). Inline on purpose: it must run
+       when every other file fails; its hash is in the policy above (tools/web_shell.mjs checks it). Tests:
+       node --test tools/web_boot.test.mjs; parity CP-69, CP-70. -->
+  <script>
+    (function (w) {
+      'use strict';
+      var KEY = 'unspot.display.boot_retry';
+      var SLOW_MS = 25000;
+      var DELAYS = [45000, 120000, 300000];
+      var TEXTS = {
+        en: ['The display is taking longer than expected. Check your connection and try again.',
+          'The display could not start. Check your connection and try again.', 'Try again'],
+        ru: ['Загрузка дисплея занимает больше времени, чем обычно. Проверьте соединение и попробуйте ещё раз.',
+          'Не удалось запустить дисплей. Проверьте соединение и попробуйте ещё раз.', 'Повторить'],
+        de: ['Der Start des Displays dauert länger als erwartet. Prüfen Sie die Verbindung und versuchen Sie es erneut.',
+          'Das Display konnte nicht gestartet werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.',
+          'Erneut versuchen'],
+      };
+      var doc = w.document;
+      var nav = w.navigator || {};
+      var locale = String((nav.languages && nav.languages[0]) || nav.language || '').toLowerCase();
+      var lang = locale.split(/[-_]/)[0];
+      if (!Object.prototype.hasOwnProperty.call(TEXTS, lang)) lang = 'en';
+      var text = TEXTS[lang];
+      var message = doc.getElementById('boot-message');
+      var retry = doc.getElementById('boot-retry');
+      var done = false;
+      var timers = [];
+      var later = function (fn, ms) { timers.push(w.setTimeout(fn, ms)); };
+      var delay = function (n) { return DELAYS[Math.min(n, DELAYS.length - 1)]; };
+      var read = function () {
+        try { var n = parseInt(w.sessionStorage.getItem(KEY), 10); return n >= 0 ? n : 0; } catch (e) { return 0; }
+      };
+      var write = function (n) {
+        try {
+          if (n === null) w.sessionStorage.removeItem(KEY); else w.sessionStorage.setItem(KEY, String(n));
+        } catch (e) { /* no storage: the pause does not grow */ }
+      };
+      var attempt = read();
+      var level = -1; // 0 taking longer, 1 could not start; never downgraded
+      var show = function (i) {
+        if (done || !message || !retry || i < level) return;
+        level = i;
+        message.setAttribute('data-kind', i ? 'failed' : 'slow');
+        message.textContent = text[i];
+        retry.textContent = text[2];
+        message.hidden = false;
+        retry.hidden = false;
+      };
+      var tryReload = function () {
+        if (done) return;
+        var next = attempt + 1;
+        w.fetch(new URL('index.html', doc.baseURI).href, { cache: 'no-store' }).then(function (r) {
+          if (!r.ok) throw new Error('index.html ' + r.status);
+          if (done) return;
+          write(next);
+          w.location.reload();
+        }).catch(function () {
+          if (done) return;
+          attempt = next;
+          write(next);
+          show(1);
+          later(tryReload, delay(attempt));
+        });
+      };
+      if (retry) retry.addEventListener('click', function () { w.location.reload(); });
+      w.addEventListener('error', function (e) {
+        if (e && e.target && e.target.tagName === 'SCRIPT') show(1);
+      }, true);
+      doc.documentElement.lang = lang;
+      later(function () { show(0); }, SLOW_MS);
+      later(tryReload, delay(attempt));
+      w.unspotBoot = {
+        failed: function () { show(1); },
+        started: function () {
+          done = true;
+          timers.forEach(function (t) { w.clearTimeout(t); });
+          write(null);
+        },
+      };
+    })(window);
+  </script>
   <!-- No CDN: CanvasKit and fonts are self-hosted (--no-web-resources-cdn, ADR-0005). Service worker: only the port's
        web/sw.js, registered by web/flutter_bootstrap.js (T-4.0.3); Flutter's generated worker is not used (DEV-D-171). -->
   <script src="flutter_bootstrap.js" async></script>
