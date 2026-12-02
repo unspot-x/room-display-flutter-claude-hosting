@@ -78,14 +78,22 @@ _flutter.buildConfig = {"engineRevision":"4d35714800b9266b6693a58e1225ecd7e9e45e
         console.log('Registration SW failed with ' + error);
       });
   });
-})("1097361575" /* Flutter's service worker is deprecated and will be removed in a future Flutter release. */);
+})("3945447979" /* Flutter's service worker is deprecated and will be removed in a future Flutter release. */);
 // T-XR6-04 (XR-6 H-7, DEV-D-240): the boot watchdog of web/index.html (`unspotBoot`) learns when the Dart app
 // runs (then the app's own boot guard owns recovery) or when the engine start threw. Same start as the loader's
 // default callback (initializeEngine, then runApp). T-XR6-04 (XR-6 H-6, DEV-D-241): the engine puts STYLE_NONCE on the
 // two <style> elements it creates; web/index.html's policy admits exactly that nonce in style-src (no 'unsafe-inline';
 // tools/web_shell.mjs checks both files carry the same value). The nonce is not a secret: the page is static.
+// T-XR7-01 (DEV-D-245, ADR-0005 "no CDN"): glyphs no bundled font has (emoji, Arabic, Hebrew, CJK) come from the engine's
+// Noto subsets mirrored at build time under fallback-fonts/ of this origin (tools/web_fonts.mjs, SHA-256 lock), loaded
+// on demand: not in the worker's install list; the worker's shell route keeps each one it served. The base is relative:
+// the engine resolves each catalogue path against it (Uri.resolve) and fetch() resolves the result against the
+// document base (the <base href>), so the fonts come from <base href>fallback-fonts/ under any route.
 (function (boot) {
-  const config = { nonce: 'unspotDisplayStyle' }; // STYLE_NONCE
+  const config = { // STYLE_NONCE; FALLBACK_FONTS
+    nonce: 'unspotDisplayStyle',
+    fontFallbackBaseUrl: 'fallback-fonts/',
+  };
   const failed = (error) => {
     console.warn('Flutter start failed', error);
     if (boot) boot.failed();
